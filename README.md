@@ -18,6 +18,7 @@ Then visit `http://localhost:8080/Journal.html`.
 - Markdown editing and sanitized preview
 - Autosave with save-status feedback
 - Search, sorting, mood/category/tag filters
+- Date-range, favorite, and pinned entry filters
 - Favorites, pinned entries, archives, duplicates, undo, and redo
 - Default and custom categories
 - Tag creation, renaming, deletion, and filtering
@@ -27,6 +28,7 @@ Then visit `http://localhost:8080/Journal.html`.
 - JSON backup import with merge or replace confirmation
 - Responsive desktop and mobile navigation
 - Light and dark themes
+- Installable PWA shell with offline app assets
 
 ## Data and privacy
 

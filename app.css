@@ -192,6 +192,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .calendar-day:hover { background: var(--panel-soft); }
 .calendar-day.muted { color: var(--muted); background: var(--panel-soft); }
 .calendar-day.today { box-shadow: inset 0 0 0 2px var(--primary); }
+.calendar-day.selected { background: rgba(79,70,229,.12); box-shadow: inset 0 0 0 2px var(--primary); }
 .calendar-day-number { font-weight: 700; font-size: 13px; }
 .day-entries { display: grid; gap: 4px; margin-top: 7px; }
 .day-entry { border-radius: 6px; background: var(--panel-soft); padding: 5px; font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

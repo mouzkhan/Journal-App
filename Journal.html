@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#4f46e5">
     <title>ProJournal</title>
+    <link rel="manifest" href="manifest.webmanifest">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -75,6 +76,14 @@
                                     <option value="edited">Recently edited</option>
                                     <option value="title">Alphabetical</option>
                                 </select>
+                                <select class="filter-select" id="favoriteFilter" aria-label="Filter favorites">
+                                    <option value="">All entries</option>
+                                    <option value="favorites">Favorites</option>
+                                    <option value="pinned">Pinned</option>
+                                    <option value="archived">Archived</option>
+                                </select>
+                                <input class="filter-select" id="dateFromFilter" type="date" aria-label="Entries from date">
+                                <input class="filter-select" id="dateToFilter" type="date" aria-label="Entries to date">
                             </div>
                         </div>
                         <div class="entry-list" id="entryList"></div>

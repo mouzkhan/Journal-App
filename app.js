@@ -108,6 +108,7 @@
             this.redoStack = [];
             this.importEntries = null;
             this.calendarDate = new Date();
+            this.selectedCalendarDate = localDateKey(new Date());
             this.previewOpen = false;
             this.init();
         }
@@ -137,7 +138,11 @@
             }
         }
 
-        normalizeEntries() { this.entries = this.entries.map(entry => this.normalizeEntry(entry)); }
+        normalizeEntries() {
+            this.entries = this.entries
+                .map(entry => this.normalizeEntry(entry))
+                .filter(entry => entry.draft !== true || Boolean(entry.title.trim() || entry.text.trim()));
+        }
         normalizeEntry(entry) {
             const now = Date.now();
             const timestamp = Number(entry.timestamp) || now;
@@ -181,10 +186,26 @@
             $("#closeSidebar").addEventListener("click", () => $("#sidebar").classList.remove("open"));
             $("#themeToggle").addEventListener("click", () => this.toggleTheme());
             $("#searchInput").addEventListener("input", () => this.renderList());
-            ["moodFilter", "categoryFilter", "tagFilter", "sortFilter"].forEach(id => $("#" + id).addEventListener("change", () => this.renderList()));
+            ["moodFilter", "categoryFilter", "tagFilter", "sortFilter", "favoriteFilter", "dateFromFilter", "dateToFilter"].forEach(id => $("#" + id).addEventListener("change", () => this.renderList()));
             $("#titleInput").addEventListener("input", () => this.queueSave());
             $("#tagInput").addEventListener("input", () => this.queueSave());
-            $("#categoryInput").addEventListener("change", () => this.queueSave());
+            $("#categoryInput").addEventListener("change", () => {
+                if ($("#categoryInput").value === "__new") {
+                    const name = window.prompt("New category name:");
+                    if (!name?.trim()) {
+                        $("#categoryInput").value = "Personal";
+                        return;
+                    }
+                    const category = name.trim();
+                    if (!this.customCategories.includes(category)) {
+                        this.customCategories.push(category);
+                        this.saveJson("projournalCategories", this.customCategories);
+                        this.setupCategoryControls();
+                    }
+                    $("#categoryInput").value = category;
+                }
+                this.queueSave();
+            });
             $("#journalText").addEventListener("input", event => {
                 this.recordHistory(event.target.value);
                 this.updateStats();
@@ -226,26 +247,23 @@
             const categories = [...new Set([...CATEGORIES, ...this.customCategories])];
             $("#categoryInput").innerHTML = categories.map(category => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join("") + `<option value="__new">+ Add category...</option>`;
             $("#categoryFilter").innerHTML = `<option value="">All categories</option>${categories.map(category => `<option value="${escapeHtml(category)}">${escapeHtml(category)}</option>`).join("")}`;
-            $("#categoryInput").addEventListener("change", event => {
-                if (event.target.value !== "__new") return;
-                const name = window.prompt("New category name:");
-                if (!name || !name.trim()) { event.target.value = "Personal"; return; }
-                const category = name.trim();
-                if (!this.customCategories.includes(category)) {
-                    this.customCategories.push(category);
-                    this.saveJson("projournalCategories", this.customCategories);
-                    this.setupCategoryControls();
-                    $("#categoryInput").value = category;
-                }
-                this.queueSave();
-            });
         }
 
         createEntryIfEmpty() {
             if (!this.currentId) {
                 const recent = this.entries.filter(entry => !entry.archived).sort((a, b) => b.updatedAt - a.updatedAt)[0];
                 if (recent) this.loadEntry(recent.id);
-                else this.newEntry(false);
+                else {
+                    this.currentId = null;
+                    $("#titleInput").value = "";
+                    $("#journalText").value = "";
+                    $("#tagInput").value = "";
+                    $("#categoryInput").value = "Personal";
+                    this.selectedMood = "Neutral";
+                    $$("#moodPicker .mood-button").forEach(button => button.classList.toggle("selected", button.dataset.mood === "Neutral"));
+                    this.updateStats();
+                    this.updateSaveStatus("Not saved");
+                }
             }
         }
         newEntry(switchView = true) {
@@ -293,7 +311,20 @@
         }
         currentEntry() { return this.entries.find(entry => entry.id === this.currentId); }
         queueSave() {
-            if (!this.currentId) return;
+            if (!this.currentId) {
+                const title = $("#titleInput").value.trim();
+                const text = $("#journalText").value;
+                if (!title && !text) return;
+                const now = Date.now();
+                const entry = {
+                    id: uid(), title, text, mood: this.selectedMood, category: $("#categoryInput").value,
+                    tags: $("#tagInput").value.split(",").map(tag => tag.trim()).filter(Boolean),
+                    favorite: false, pinned: false, archived: false, draft: true,
+                    createdAt: now, updatedAt: now, entryDate: localDateKey(now)
+                };
+                this.entries.unshift(entry);
+                this.currentId = entry.id;
+            }
             const entry = this.currentEntry();
             if (!entry) return;
             this.updateSaveStatus("Unsaved changes");
@@ -337,11 +368,21 @@
             const category = $("#categoryFilter")?.value || "";
             const tag = $("#tagFilter")?.value || "";
             const sort = $("#sortFilter")?.value || "newest";
-            let entries = this.entries.filter(entry => !entry.archived);
+            const favoriteFilter = $("#favoriteFilter")?.value || "";
+            const dateFrom = $("#dateFromFilter")?.value || "";
+            const dateTo = $("#dateToFilter")?.value || "";
+            let entries = this.entries.filter(entry =>
+                !(entry.draft && !entry.title.trim() && !entry.text.trim()) &&
+                (favoriteFilter === "archived" ? entry.archived : !entry.archived)
+            );
             if (query) entries = entries.filter(entry => [entry.title, entry.text, entry.category, ...(entry.tags || [])].join(" ").toLowerCase().includes(query));
             if (mood) entries = entries.filter(entry => entry.mood === mood);
             if (category) entries = entries.filter(entry => entry.category === category);
             if (tag) entries = entries.filter(entry => (entry.tags || []).includes(tag));
+            if (favoriteFilter === "favorites") entries = entries.filter(entry => entry.favorite);
+            if (favoriteFilter === "pinned") entries = entries.filter(entry => entry.pinned);
+            if (dateFrom) entries = entries.filter(entry => localDateKey(entry.entryDate || entry.createdAt) >= dateFrom);
+            if (dateTo) entries = entries.filter(entry => localDateKey(entry.entryDate || entry.createdAt) <= dateTo);
             entries.sort((a, b) => {
                 if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
                 if (sort === "oldest") return a.createdAt - b.createdAt;
@@ -557,21 +598,25 @@
             const first = new Date(year, month, 1);
             const start = new Date(year, month, 1 - first.getDay());
             const monthName = this.calendarDate.toLocaleDateString(undefined, { month: "long", year: "numeric" });
-            let html = `<div class="calendar-head"><button class="btn" id="prevMonth"><i class="ph ph-caret-left"></i></button><h2 style="margin:0">${monthName}</h2><button class="btn" id="nextMonth"><i class="ph ph-caret-right"></i></button></div><div class="calendar-grid">`;
+            let html = `<div class="calendar-head"><button class="btn" id="prevMonth"><i class="ph ph-caret-left"></i></button><h2 style="margin:0">${monthName}</h2><div class="settings-actions"><button class="btn" id="calendarQuickCreate"><i class="ph ph-plus"></i>New entry</button><button class="btn" id="nextMonth"><i class="ph ph-caret-right"></i></button></div></div><div class="calendar-grid">`;
             ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].forEach(day => html += `<div class="calendar-weekday">${day}</div>`);
             for (let i = 0; i < 42; i++) {
                 const date = new Date(start); date.setDate(start.getDate() + i);
                 const key = localDateKey(date);
                 const dayEntries = this.entries.filter(entry => !entry.archived && localDateKey(entry.entryDate || entry.createdAt) === key);
                 const isToday = key === localDateKey(new Date());
-                html += `<div class="calendar-day ${date.getMonth() !== month ? "muted" : ""} ${isToday ? "today" : ""}" data-date="${key}"><div class="calendar-day-number">${date.getDate()}</div><div class="day-entries">${dayEntries.slice(0, 3).map(entry => `<div class="day-entry" data-entry-id="${escapeHtml(entry.id)}">${escapeHtml(entry.title || "Untitled")} ${moodInfo(entry.mood)[2]}</div>`).join("")}</div></div>`;
+                html += `<div class="calendar-day ${date.getMonth() !== month ? "muted" : ""} ${isToday ? "today" : ""} ${key === this.selectedCalendarDate ? "selected" : ""}" data-date="${key}"><div class="calendar-day-number">${date.getDate()}</div><div class="day-entries">${dayEntries.slice(0, 3).map(entry => `<div class="day-entry" data-entry-id="${escapeHtml(entry.id)}">${escapeHtml(entry.title || "Untitled")} ${moodInfo(entry.mood)[2]}</div>`).join("")}</div></div>`;
             }
             html += `</div>`;
             $("#calendarContent").innerHTML = html;
             $("#prevMonth").addEventListener("click", () => { this.calendarDate = new Date(year, month - 1, 1); this.renderCalendar(); });
             $("#nextMonth").addEventListener("click", () => { this.calendarDate = new Date(year, month + 1, 1); this.renderCalendar(); });
+            $("#calendarQuickCreate").addEventListener("click", () => this.newEntryForDate(this.selectedCalendarDate));
             $$("#calendarContent .day-entry").forEach(item => item.addEventListener("click", event => { event.stopPropagation(); this.openEntry(item.dataset.entryId); }));
-            $$("#calendarContent .calendar-day").forEach(item => item.addEventListener("dblclick", () => this.newEntryForDate(item.dataset.date)));
+            $$("#calendarContent .calendar-day").forEach(item => item.addEventListener("click", () => {
+                this.selectedCalendarDate = item.dataset.date;
+                $$("#calendarContent .calendar-day").forEach(day => day.classList.toggle("selected", day === item));
+            }));
         }
         newEntryForDate(dateKey) {
             this.newEntry(true);
@@ -743,4 +788,12 @@
         try { window.proJournal = new ProJournal(); }
         catch (error) { console.error("ProJournal initialization failed:", error); }
     });
+
+    if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => {
+            navigator.serviceWorker.register("./service-worker.js").catch(error => {
+                console.warn("Offline mode unavailable:", error);
+            });
+        });
+    }
 })();
