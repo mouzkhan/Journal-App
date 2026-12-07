@@ -1079,6 +1079,7 @@
         async init() {
             try {
                 this.loadTheme();
+                this.bindShellStatusEvents();
                 await this.storage.ready;
                 if (!this.storage.db && hasEncryptionMarker()) {
                     throw new Error("Encrypted journal storage is unavailable. ProJournal will not use plaintext fallback storage.");
@@ -1096,6 +1097,7 @@
                     this.isLocked = true;
                     this.bindUnlockEvents();
                     this.showLockScreen();
+                    this.hideBoot();
                     return;
                 }
                 let lockReadError = null;
@@ -1108,14 +1110,42 @@
                     this.isLocked = true;
                     this.bindUnlockEvents();
                     this.showLockScreen();
+                    this.hideBoot();
                     return;
                 }
                 await this.loadJournal();
                 if (lockReadError) this.toast("App-lock settings are corrupted; the journal loaded without a lock. Stored journal data was left unchanged.", true);
             } catch (error) {
                 console.error("Could not initialize journal data:", error);
+                this.showBootError(error.message || "Could not open journal data.");
                 this.toast("Could not load journal data. Your stored data was left unchanged.", true);
             }
+        }
+        bindShellStatusEvents() {
+            const retry = $("#appBootRetry");
+            if (retry && !retry.dataset.bound) {
+                retry.dataset.bound = "true";
+                retry.addEventListener("click", () => window.location.reload());
+            }
+            if (this.networkStatusBound) return;
+            this.networkStatusBound = true;
+            const updateNetworkStatus = () => {
+                document.body.classList.toggle("offline", !navigator.onLine);
+            };
+            window.addEventListener("online", updateNetworkStatus);
+            window.addEventListener("offline", updateNetworkStatus);
+            updateNetworkStatus();
+        }
+        hideBoot() {
+            const boot = $("#appBoot");
+            if (boot) boot.hidden = true;
+        }
+        showBootError(message) {
+            const boot = $("#appBoot");
+            if (!boot) return;
+            $("#appBootMessage").textContent = message;
+            $("#appBootRetry").hidden = false;
+            boot.classList.add("error");
         }
         async loadJournal() {
             const preferences = this.storage.isEncrypted
@@ -1151,6 +1181,7 @@
             this.navigate("dashboard");
             this.updateLockButton();
             this.resetLockTimer();
+            this.hideBoot();
         }
         readLockConfig() {
             const raw = localStorage.getItem(LOCK_STORAGE_KEY);
@@ -1604,10 +1635,18 @@
             $("#newEntryButton").addEventListener("click", () => this.newEntry());
             $("#openSidebar").addEventListener("click", () => {
                 $("#sidebar").classList.add("open");
+                $("#sidebarBackdrop").hidden = false;
                 $("#openSidebar").setAttribute("aria-expanded", "true");
             });
             $("#closeSidebar").addEventListener("click", () => {
                 $("#sidebar").classList.remove("open");
+                $("#sidebarBackdrop").hidden = true;
+                $("#openSidebar").setAttribute("aria-expanded", "false");
+                $("#openSidebar").focus();
+            });
+            $("#sidebarBackdrop").addEventListener("click", () => {
+                $("#sidebar").classList.remove("open");
+                $("#sidebarBackdrop").hidden = true;
                 $("#openSidebar").setAttribute("aria-expanded", "false");
                 $("#openSidebar").focus();
             });
@@ -2156,6 +2195,7 @@
                 else if (document.body.classList.contains("focus-mode")) this.toggleFocusMode(false);
                 else {
                     $("#sidebar").classList.remove("open");
+                    $("#sidebarBackdrop").hidden = true;
                     $("#openSidebar").setAttribute("aria-expanded", "false");
                 }
                 return;
@@ -2393,6 +2433,7 @@
             $("#" + map[view]).classList.add("active");
             $("#pageTitle").textContent = view === "dashboard" ? "Dashboard" : view[0].toUpperCase() + view.slice(1);
             $("#sidebar").classList.remove("open");
+            $("#sidebarBackdrop").hidden = true;
             $("#openSidebar").setAttribute("aria-expanded", "false");
             if (view === "journal" && window.innerWidth <= 768) $("#journalLayout").classList.add("mobile-list");
             this.refreshView(view);

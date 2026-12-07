@@ -25,6 +25,14 @@ ProJournal is a local-first, browser-based personal journal. Entries are stored 
 - Python 3 or another static HTTP server for local use
 - Node.js 18 or newer to run the automated tests
 
+## Deployment
+
+ProJournal is a static application and can be deployed to HTTPS static hosting without a backend or environment variables. Keep `Journal.html`, `app.js`, `app.css`, `service-worker.js`, `manifest.webmanifest`, `icon.svg`, and the deployment redirect files together at the site root.
+
+- **GitHub Pages:** publish this repository or its build directory, enable HTTPS, and open `/` (the included `index.html` redirects to `Journal.html`). `.nojekyll` prevents generated-site processing.
+- **Netlify:** select the repository with no build command and publish the repository root. `_headers` and `netlify.toml` add cache and browser security headers.
+- **Any HTTPS static host:** serve the repository root unchanged and route `/` to `index.html` or `Journal.html`. Do not use a non-HTTPS origin for production encryption or PWA features.
+
 ## Installation and running
 
 From the project directory, start a local server:
@@ -51,7 +59,7 @@ The test suite uses Node's built-in test runner and does not install runtime or 
 - Use the calendar to select a journal date or create an entry for that date. Insights can be switched by year.
 - Attach JPEG, PNG, WebP, or GIF images; PDF, TXT, CSV, or DOCX documents. Images display previews; documents download when selected. The limits are 10 MiB per image, 25 MiB per document, and 50 MiB of attachments per entry.
 - Use the microphone button to start speech recognition manually. Stop recording, edit the transcript in the review box, then choose **Insert into entry**; nothing is inserted or saved automatically.
-- In Settings, export a JSON backup regularly. Version 2 backups include attachments as Base64 only inside the downloaded backup, not in journal records. Import accepts version 1 backups and legacy JSON arrays; choose merge or replace after reviewing the file. The JSON file limit is 100 MiB. A replace is not committed in memory unless browser storage accepts the complete backup.
+- In Settings, export a JSON backup regularly. Plaintext versions 1 and 2 include entries and version 2 includes attachments. Encrypted backups use the separate version 3 envelope. Import accepts legacy arrays and plaintext or encrypted ProJournal backups; choose merge or replace after reviewing the file. The JSON file limit is 100 MiB. A replace is not committed in memory unless browser storage accepts the complete backup.
 - The app lock is a convenience barrier only; enabling it does not encrypt stored data.
 - To encrypt the journal, choose **Encrypt journal** and set a passphrase of at least 12 characters. ProJournal encrypts and verifies existing records before switching stores, then locks. Keep the passphrase safe: it is never stored and cannot be recovered. The **Encrypted JSON** export uses a separate passphrase and can be restored by selecting the backup and entering that passphrase.
 - Disabling encryption requires the current passphrase and explicitly returns entries and attachments to plaintext browser storage. Markdown, TXT, PDF/print, and ordinary JSON exports contain plaintext; ProJournal asks for confirmation before plaintext exports from an encrypted journal.

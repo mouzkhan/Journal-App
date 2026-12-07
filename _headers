@@ -1,0 +1,11 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: microphone=(self), camera=(), geolocation=(), payment=(), usb=()
+  X-Frame-Options: DENY
+
+/app.js
+  Cache-Control: public, max-age=0, must-revalidate
+
+/Journal.html
+  Cache-Control: public, max-age=0, must-revalidate

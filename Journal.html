@@ -2,8 +2,13 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="ProJournal is a private, local-first browser journal.">
+    <meta name="color-scheme" content="light dark">
     <meta name="theme-color" content="#4f46e5">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="ProJournal">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <title>ProJournal</title>
     <link rel="manifest" href="manifest.webmanifest">
@@ -13,7 +18,17 @@
     <link rel="stylesheet" href="app.css">
 </head>
 <body>
+<a class="skip-link" href="#mainContent">Skip to main content</a>
+<div class="boot-screen" id="appBoot" role="status" aria-live="polite">
+    <div class="boot-card">
+        <div class="brand-mark boot-mark"><i class="ph ph-notebook"></i></div>
+        <h1>ProJournal</h1>
+        <p id="appBootMessage">Opening your journal...</p>
+        <button class="btn" id="appBootRetry" type="button" hidden>Try again</button>
+    </div>
+</div>
 <div class="app" id="appRoot">
+    <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
     <aside class="sidebar" id="sidebar">
         <div class="brand-row">
             <div class="brand"><span class="brand-mark"><i class="ph ph-notebook"></i></span>ProJournal</div>
@@ -34,7 +49,7 @@
         </div>
     </aside>
 
-    <main class="main">
+    <main class="main" id="mainContent">
         <header class="topbar">
             <div style="display:flex;align-items:center;gap:8px">
                 <button class="icon-btn mobile-menu" id="openSidebar" aria-label="Open menu" aria-expanded="false"><i class="ph ph-list"></i></button>

@@ -1,4 +1,4 @@
-const CACHE_NAME = "projournal-v8";
+const CACHE_NAME = "projournal-v9";
 const APP_SHELL = [
     "./",
     "./Journal.html",
@@ -23,22 +23,32 @@ self.addEventListener("activate", event => {
 
 self.addEventListener("fetch", event => {
     const request = event.request;
-    if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
+    if (request.method !== "GET") return;
 
     event.respondWith((async () => {
         const cache = await caches.open(CACHE_NAME);
-        const cached = await cache.match(request);
-        if (cached) return cached;
+        const url = new URL(request.url);
+
+        if (url.origin !== self.location.origin) {
+            try {
+                const response = await fetch(request);
+                if (response.ok) await cache.put(request, response.clone());
+                return response;
+            } catch (error) {
+                const cached = await cache.match(request);
+                if (cached) return cached;
+                throw error;
+            }
+        }
 
         try {
             const response = await fetch(request);
             if (response.ok) await cache.put(request, response.clone());
             return response;
         } catch (error) {
-            if (request.mode === "navigate") {
-                const shell = await cache.match("./Journal.html");
-                if (shell) return shell;
-            }
+            const cached = await cache.match(request);
+            if (cached) return cached;
+            if (request.mode === "navigate") return cache.match("./Journal.html");
             throw error;
         }
     })());

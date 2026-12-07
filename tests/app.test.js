@@ -1,5 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
 
 global.window = {};
 const localValues = new Map();
@@ -843,4 +845,22 @@ test("merge keeps incoming ID collisions as separate entries", () => {
     assert.equal(merged.length, 2);
     assert.notEqual(merged[0].id, merged[1].id);
     assert.equal(merged[1].title, "Imported");
+});
+
+test("deployment shell includes live entry point and mobile accessibility hooks", () => {
+    const root = path.resolve(__dirname, "..");
+    const html = fs.readFileSync(path.join(root, "Journal.html"), "utf8");
+    const css = fs.readFileSync(path.join(root, "app.css"), "utf8");
+    const manifest = JSON.parse(fs.readFileSync(path.join(root, "manifest.webmanifest"), "utf8"));
+    const index = fs.readFileSync(path.join(root, "index.html"), "utf8");
+
+    assert.match(html, /viewport-fit=cover/);
+    assert.match(html, /id="appBoot"/);
+    assert.match(html, /id="sidebarBackdrop"/);
+    assert.match(html, /Skip to main content/);
+    assert.match(css, /@media \(max-width: 480px\)/);
+    assert.match(css, /prefers-reduced-motion/);
+    assert.match(css, /env\(safe-area-inset-bottom\)/);
+    assert.equal(manifest.start_url, "./Journal.html");
+    assert.match(index, /Journal\.html/);
 });
