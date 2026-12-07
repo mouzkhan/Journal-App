@@ -4,25 +4,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#4f46e5">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
     <title>ProJournal</title>
     <link rel="manifest" href="manifest.webmanifest">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@phosphor-icons/web@2.1.1/src/regular/style.css" integrity="sha384-6p9AefaqUhEVheRlj1mpAkbngHXy9mbYMrIdcIt4Jlc9lOLIablJq3bBsLOjGwZ7" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <script defer src="https://cdn.jsdelivr.net/npm/marked@15.0.7/marked.min.js" integrity="sha384-H+hy9ULve6xfxRkWIh/YOtvDdpXgV2fmAGQkIDTxIgZwNoaoBal14Di2YTMR6MzR" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/dompurify@3.2.4/dist/purify.min.js" integrity="sha384-eEu5CTj3qGvu9PdJuS+YlkNi7d2XxQROAFYOr59zgObtlcux1ae1Il3u7jvdCSWu" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
     <link rel="stylesheet" href="app.css">
 </head>
 <body>
-<div class="app">
+<div class="app" id="appRoot">
     <aside class="sidebar" id="sidebar">
         <div class="brand-row">
             <div class="brand"><span class="brand-mark"><i class="ph ph-notebook"></i></span>ProJournal</div>
             <button class="icon-btn mobile-menu" id="closeSidebar" aria-label="Close menu"><i class="ph ph-x"></i></button>
         </div>
         <nav class="nav" aria-label="Primary navigation">
-            <button class="nav-button active" data-view="dashboard"><i class="ph ph-squares-four"></i><span>Dashboard</span></button>
+            <button class="nav-button active" data-view="dashboard" aria-current="page"><i class="ph ph-squares-four"></i><span>Dashboard</span></button>
             <button class="nav-button" data-view="journal"><i class="ph ph-notebook"></i><span>Journal</span></button>
             <button class="nav-button" data-view="calendar"><i class="ph ph-calendar"></i><span>Calendar</span></button>
             <button class="nav-button" data-view="insights"><i class="ph ph-chart-line"></i><span>Insights</span></button>
@@ -39,11 +37,12 @@
     <main class="main">
         <header class="topbar">
             <div style="display:flex;align-items:center;gap:8px">
-                <button class="icon-btn mobile-menu" id="openSidebar" aria-label="Open menu"><i class="ph ph-list"></i></button>
+                <button class="icon-btn mobile-menu" id="openSidebar" aria-label="Open menu" aria-expanded="false"><i class="ph ph-list"></i></button>
                 <h1 id="pageTitle">Dashboard</h1>
             </div>
             <div class="top-actions">
                 <button class="icon-btn" id="themeToggle" title="Toggle theme" aria-label="Toggle theme"><i class="ph ph-moon"></i></button>
+                <button class="icon-btn" id="lockButton" title="Enable app lock in Settings" aria-label="App lock is not enabled" disabled><i class="ph ph-lock"></i></button>
                 <button class="btn" id="exportButton"><i class="ph ph-download-simple"></i><span class="export-label">Export</span></button>
             </div>
         </header>
@@ -93,6 +92,8 @@
                             <div class="format-toolbar" id="formatToolbar">
                                 <button class="format-btn" data-format="bold" title="Bold" aria-label="Bold"><i class="ph ph-text-b"></i></button>
                                 <button class="format-btn" data-format="italic" title="Italic" aria-label="Italic"><i class="ph ph-text-italic"></i></button>
+                                <button class="format-btn" data-format="strike" title="Strikethrough" aria-label="Strikethrough"><i class="ph ph-text-strikethrough"></i></button>
+                                <button class="format-btn" data-format="code" title="Inline code" aria-label="Inline code"><i class="ph ph-code"></i></button>
                                 <button class="format-btn" data-format="heading" title="Heading" aria-label="Heading"><i class="ph ph-text-h"></i></button>
                                 <button class="format-btn" data-format="quote" title="Quote" aria-label="Quote"><i class="ph ph-quotes"></i></button>
                                 <button class="format-btn" data-format="bullet" title="Bullet list" aria-label="Bullet list"><i class="ph ph-list-bullets"></i></button>
@@ -103,7 +104,10 @@
                                 <button class="format-btn" data-format="redo" title="Redo" aria-label="Redo"><i class="ph ph-arrow-u-up-right"></i></button>
                             </div>
                             <div class="editor-actions">
-                                <span class="save-status" id="saveStatus">Not saved</span>
+                                <button class="icon-btn" id="promptButton" title="Show writing prompt" aria-label="Show writing prompt"><i class="ph ph-lightbulb"></i></button>
+                                <button class="icon-btn" id="focusModeButton" title="Toggle distraction-free mode" aria-label="Toggle distraction-free mode" aria-pressed="false"><i class="ph ph-arrows-out"></i></button>
+                                <button class="icon-btn" id="voiceButton" title="Start voice transcription" aria-label="Start voice transcription" aria-pressed="false"><i class="ph ph-microphone"></i></button>
+                                <span class="save-status" id="saveStatus" role="status" aria-live="polite" aria-atomic="true">Not saved</span>
                                 <button class="icon-btn" id="saveButton" title="Save" aria-label="Save"><i class="ph ph-floppy-disk"></i></button>
                                 <button class="icon-btn" id="favoriteButton" title="Favorite" aria-label="Favorite"><i class="ph ph-star"></i></button>
                                 <button class="icon-btn" id="pinButton" title="Pin" aria-label="Pin"><i class="ph ph-push-pin"></i></button>
@@ -119,9 +123,32 @@
                                 <div class="entry-meta-editor">
                                     <select class="field" id="categoryInput" aria-label="Category"></select>
                                     <input class="field tag-input" id="tagInput" placeholder="Tags, separated by commas" aria-label="Entry tags">
-                                    <div class="mood-picker" id="moodPicker" aria-label="Select mood"></div>
+                                    <div class="mood-picker" id="moodPicker" role="group" aria-label="Select mood"></div>
+                                </div>
+                                <div class="writing-prompt" id="writingPrompt" hidden aria-live="polite">
+                                    <p id="writingPromptText"></p>
+                                    <button class="icon-btn" id="hidePromptButton" title="Hide prompt" aria-label="Hide prompt"><i class="ph ph-x"></i></button>
                                 </div>
                                 <textarea class="journal-text" id="journalText" placeholder="Write freely..." aria-label="Journal entry"></textarea>
+                                <p class="voice-disclosure">Voice recognition starts only when requested. Your browser's speech service may process audio externally; review its privacy terms before recording.</p>
+                                <section class="speech-panel" id="speechPanel" aria-labelledby="speechHeading" hidden>
+                                    <h2 id="speechHeading">Review transcription</h2>
+                                    <p class="speech-status" id="speechStatus" role="status" aria-live="polite"></p>
+                                    <textarea class="field speech-draft" id="speechDraft" aria-label="Editable speech transcription" disabled></textarea>
+                                    <div class="settings-actions">
+                                        <button class="btn primary" type="button" id="insertTranscript">Insert into entry</button>
+                                        <button class="btn" type="button" id="discardTranscript">Discard</button>
+                                    </div>
+                                </section>
+                                <section class="attachment-section" aria-labelledby="attachmentsHeading">
+                                    <div class="attachment-header">
+                                        <h2 id="attachmentsHeading">Attachments</h2>
+                                        <button class="btn" type="button" id="chooseAttachments">Add files</button>
+                                        <input id="attachmentInput" type="file" multiple hidden accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.txt,.csv,.docx,image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-label="Choose images or documents to attach">
+                                    </div>
+                                    <p class="attachment-status" id="attachmentStatus" role="status" aria-live="polite"></p>
+                                    <div class="attachments-list" id="attachmentsList"></div>
+                                </section>
                                 <article class="preview" id="markdownPreview"></article>
                             </div>
                         </div>
@@ -143,10 +170,22 @@
     </main>
 </div>
 
+<section class="lock-screen" id="appLockScreen" role="dialog" aria-modal="true" aria-labelledby="lockTitle" hidden>
+    <form class="lock-card" id="unlockForm">
+        <div class="lock-mark"><i class="ph ph-lock"></i></div>
+        <h1 id="lockTitle">ProJournal is locked</h1>
+        <p id="lockExplanation">Enter your app-lock password to continue. This is a convenience lock; browser storage remains unencrypted.</p>
+        <label for="unlockPassword" id="unlockPasswordLabel">Password</label>
+        <input class="field" id="unlockPassword" type="password" autocomplete="current-password" required>
+        <button class="btn primary" type="submit">Unlock</button>
+        <p class="lock-status" id="lockStatus" role="status" aria-live="polite"></p>
+    </form>
+</section>
+
 <div class="modal-backdrop" id="importModal" role="dialog" aria-modal="true" aria-labelledby="importTitle">
     <div class="modal">
         <div class="modal-head"><h2 id="importTitle">Import backup</h2><button class="icon-btn" id="closeImport" aria-label="Close"><i class="ph ph-x"></i></button></div>
-        <input type="file" class="field" id="importFile" accept=".json,application/json">
+        <input type="file" class="field" id="importFile" accept=".json,application/json" aria-label="Select a ProJournal JSON backup">
         <div class="import-preview" id="importPreview" style="margin:12px 0">Choose a ProJournal JSON backup.</div>
         <div class="settings-actions">
             <button class="btn" id="mergeImport">Merge entries</button>
