@@ -1,0 +1,13 @@
+# ProJournal is a static, dependency-free web app (plain HTML/CSS/JS).
+# There is no build step: the repository root is published as-is.
+[build]
+  publish = "."
+  command = ""
+
+# The app's entry page is Journal.html (there is no index.html).
+# Serve it at the site root so "/" works and the service worker can
+# precache "./" as part of its app shell.
+[[redirects]]
+  from = "/"
+  to = "/Journal.html"
+  status = 200
