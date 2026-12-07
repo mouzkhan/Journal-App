@@ -56,6 +56,15 @@ body {
     background: var(--bg);
 }
 .boot-screen[hidden] { display: none; }
+.boot-screen.splash-screen {
+    opacity: 1;
+    transition: opacity .28s ease, transform .28s ease;
+}
+.boot-screen.splash-screen.splash-exiting {
+    opacity: 0;
+    transform: scale(1.015);
+    pointer-events: none;
+}
 .boot-card {
     width: min(360px, 100%);
     display: grid;
@@ -68,6 +77,63 @@ body {
 .boot-card p { margin: 0; color: var(--muted); }
 .boot-mark { width: 44px; height: 44px; font-size: 22px; }
 .boot-screen.error .boot-mark { background: var(--danger); }
+.splash-screen {
+    background:
+        radial-gradient(circle at 50% 38%, rgba(79, 70, 229, .10), transparent 180px),
+        var(--bg);
+}
+.splash-card {
+    width: min(320px, 100%);
+    gap: 12px;
+}
+.splash-brand {
+    width: 76px;
+    height: 76px;
+    display: grid;
+    place-items: center;
+    margin-bottom: 4px;
+    border: 1px solid rgba(79, 70, 229, .16);
+    border-radius: 24px;
+    background: var(--panel);
+    box-shadow: 0 14px 36px rgba(79, 70, 229, .16);
+}
+.splash-brand .boot-mark {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    font-size: 28px;
+    box-shadow: 0 8px 20px rgba(79, 70, 229, .22);
+}
+.splash-card h1 {
+    font-size: 28px;
+    letter-spacing: -0.04em;
+}
+.splash-message {
+    min-height: 20px;
+}
+.splash-progress {
+    width: 128px;
+    height: 4px;
+    margin-top: 6px;
+    overflow: hidden;
+    border-radius: 99px;
+    background: var(--border);
+}
+.splash-progress span {
+    display: block;
+    width: 42%;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--primary);
+    animation: splash-progress 1.1s ease-in-out infinite;
+}
+.splash-screen.error .splash-progress { display: none; }
+.splash-retry { margin-top: 6px; }
+@keyframes splash-progress {
+    0% { transform: translateX(-110%); }
+    55% { transform: translateX(145%); }
+    100% { transform: translateX(145%); }
+}
 button, input, textarea, select { font: inherit; }
 button { color: inherit; }
 button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-visible {
@@ -214,7 +280,7 @@ body.offline .topbar::after {
 .entry-card.active { background: rgba(79,70,229,.08); border-color: var(--primary); }
 .entry-card-top { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 11px; }
 .entry-card-title { margin: 7px 0 5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.entry-card-preview { color: var(--muted); font-size: 13px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.entry-card-preview { color: var(--muted); font-size: 13px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .tag-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
 .tag-chip { border-radius: 99px; background: var(--panel-soft); border: 1px solid var(--border); color: var(--muted); padding: 3px 7px; font-size: 10px; }
 
@@ -323,6 +389,7 @@ body.offline .topbar::after {
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+    .splash-progress span { width: 100%; transform: none; }
 }
 @media (max-width: 980px) {
     .dashboard-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

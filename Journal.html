@@ -19,12 +19,15 @@
 </head>
 <body>
 <a class="skip-link" href="#mainContent">Skip to main content</a>
-<div class="boot-screen" id="appBoot" role="status" aria-live="polite">
-    <div class="boot-card">
-        <div class="brand-mark boot-mark"><i class="ph ph-notebook"></i></div>
+<div class="boot-screen splash-screen" id="appBoot" role="status" aria-live="polite" aria-label="Loading ProJournal">
+    <div class="boot-card splash-card">
+        <div class="splash-brand" aria-hidden="true">
+            <span class="brand-mark boot-mark"><i class="ph ph-notebook"></i></span>
+        </div>
         <h1>ProJournal</h1>
-        <p id="appBootMessage">Opening your journal...</p>
-        <button class="btn" id="appBootRetry" type="button" hidden>Try again</button>
+        <p class="splash-message" id="appBootMessage">Opening your journal...</p>
+        <div class="splash-progress" aria-hidden="true"><span></span></div>
+        <button class="btn splash-retry" id="appBootRetry" type="button" hidden>Try again</button>
     </div>
 </div>
 <div class="app" id="appRoot">

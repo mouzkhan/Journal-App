@@ -1138,7 +1138,17 @@
         }
         hideBoot() {
             const boot = $("#appBoot");
-            if (boot) boot.hidden = true;
+            if (!boot || boot.hidden || boot.classList.contains("splash-exiting")) return;
+            const finish = () => {
+                boot.hidden = true;
+                boot.classList.remove("splash-exiting");
+            };
+            if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+                finish();
+                return;
+            }
+            boot.classList.add("splash-exiting");
+            window.setTimeout(finish, 280);
         }
         showBootError(message) {
             const boot = $("#appBoot");

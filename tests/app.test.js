@@ -856,6 +856,7 @@ test("deployment shell includes live entry point and mobile accessibility hooks"
 
     assert.match(html, /viewport-fit=cover/);
     assert.match(html, /id="appBoot"/);
+    assert.match(html, /splash-screen/);
     assert.match(html, /id="sidebarBackdrop"/);
     assert.match(html, /Skip to main content/);
     assert.match(css, /@media \(max-width: 480px\)/);
